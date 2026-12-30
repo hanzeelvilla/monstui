@@ -30,13 +30,14 @@ pub enum Command {
     Flavor {
         #[command(subcommand)]
         command: FlavorCommand,
-    }
+    },
 }
 
 #[derive(Subcommand)]
 pub enum FlavorCommand {
     /// Add a new flavor to the catalog
     Add {
+        #[arg(value_parser = parse_non_empty)]
         name: String,
         #[arg(long)]
         caffeine: u32,
@@ -44,9 +45,19 @@ pub enum FlavorCommand {
         sugar: u32,
         #[arg(long)]
         calories: u32,
-        #[arg(long)]
+        #[arg(long, value_parser = parse_non_empty)]
         color: String,
     },
     /// List all flavors in the catalog
     List,
+}
+
+fn parse_non_empty(s: &str) -> Result<String, String> {
+    let value = s.trim();
+
+    if value.is_empty() {
+        Err("Value cannot be empty".to_string())
+    } else {
+        Ok(value.to_string())
+    }
 }

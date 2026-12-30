@@ -5,19 +5,19 @@ Last updated: 2026-12-30
 ## Where we are
 
 - Documentation written.
-- Project created with `cargo new` (edition 2024); `clap` and `time` added.
+- Project created with `cargo new` (edition 2024) with the v0.1 dependencies added.
 - Initial commit on `main`, pushed to `origin`.
 - CLI in `src/cli.rs` parses `add` (with `--at`), `list`, `flavor add` and
-  `flavor list`; it compiles, but nothing is stored yet.
+  `flavor list`.
+- SQLite schema in `src/db.rs`; `flavor add` saves to the database, the other
+  commands only print.
 
 ## Next step
 
 Continue v0.1:
 
-1. Add the `color-eyre`, `rusqlite` and `directories` dependencies.
-2. Create the SQLite schema in `src/db.rs`.
-3. Implement `flavor add` and `flavor list`, then `add` and `list`.
-4. Add the `edit` and `delete` commands.
+1. Implement `flavor list`, then `add` and `list`.
+2. Add the `edit` and `delete` commands.
 
 ## Roadmap
 

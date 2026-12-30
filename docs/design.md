@@ -18,32 +18,31 @@ required, everything else is filled in automatically or optional.
 - **Entries can be edited and deleted.**
 - **Price is always given when logging.** It depends on where the can is bought,
   not on the flavor.
-- **Caffeine is copied into each entry**, so editing the catalog does not change
-  the history.
+- **Caffeine lives only in the catalog.** Entries read it from their flavor, so
+  editing a flavor also updates the history.
 - A flavor that has entries cannot be deleted.
 
 ## Data
 
 ### Flavor (catalog)
 
-| Field | Required | Notes |
-|---|---|---|
-| id | automatic | |
-| name | yes | unique, case-insensitive |
-| caffeine_mg | yes | per can |
-| sugar_g | yes | per can, 0 for sugar-free |
-| calories | yes | per can |
-| color | yes | used by the UI |
+| Field       | Required  | Notes                     |
+| ----------- | --------- | ------------------------- |
+| id          | automatic |                           |
+| name        | yes       | unique, case-insensitive  |
+| caffeine_mg | yes       | per can                   |
+| sugar_g     | yes       | per can, 0 for sugar-free |
+| calories    | yes       | per can                   |
+| color       | yes       | used by the UI            |
 
 ### Entry (one can)
 
-| Field | Required | Default |
-|---|---|---|
-| id | automatic | |
-| flavor | yes | |
-| drunk_at | no | now |
-| price | yes | |
-| caffeine_mg | automatic | copied from the flavor |
+| Field    | Required  | Default |
+| -------- | --------- | ------- |
+| id       | automatic |         |
+| flavor   | yes       |         |
+| drunk_at | no        | now     |
+| price    | yes       |         |
 
 ## Commands
 
@@ -75,18 +74,18 @@ Running `monstui` with no command opens the TUI.
 
 SQLite for storage.
 
-| Purpose | Crate |
-|---|---|
-| UI | `ratatui` |
-| Keyboard and terminal | `crossterm` |
-| Database | `rusqlite` (`bundled` feature) |
-| Dates | `time` |
-| CLI commands | `clap` (`derive` feature) |
-| Errors | `color-eyre` |
-| Configuration | `serde` + `toml` |
-| Data paths | `directories` |
-| Text inputs | `tui-input` |
-| Flavor suggestions | `nucleo-matcher` |
-| Export | `csv` |
+| Purpose               | Crate                          |
+| --------------------- | ------------------------------ |
+| UI                    | `ratatui`                      |
+| Keyboard and terminal | `crossterm`                    |
+| Database              | `rusqlite` (`bundled` feature) |
+| Dates                 | `time`                         |
+| CLI commands          | `clap` (`derive` feature)      |
+| Errors                | `color-eyre`                   |
+| Configuration         | `serde` + `toml`               |
+| Data paths            | `directories`                  |
+| Text inputs           | `tui-input`                    |
+| Flavor suggestions    | `nucleo-matcher`               |
+| Export                | `csv`                          |
 
 No `tokio`: it is a local app.

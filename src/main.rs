@@ -1,10 +1,14 @@
 mod cli;
+mod db;
 
 use clap::Parser;
 use cli::{Cli, Command, FlavorCommand};
 use time::PrimitiveDateTime;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> color_eyre::Result<()> {
+    color_eyre::install()?;
+    let conn = db::open()?;
+
     match Cli::parse().command {
         Some(Command::Add { flavor, price, at }) => {
             let drunk_at = match at {
@@ -16,14 +20,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             println!("Added {} can at {} for ${}", flavor, drunk_at, price);
         }
-        Some(Command::List) => print!("Listing cans"),
+        Some(Command::List) => println!("Listing cans"),
         Some(Command::Flavor { command }) => match command {
-            FlavorCommand::Add { name, caffeine, sugar, calories, color } => {
-                print!("Added flavor {} with caffeine {}, sugar {}, calories {}, color {}", name, caffeine, sugar, calories, color)
-            },
-            FlavorCommand::List => print!("Listing flavors"),
+            FlavorCommand::Add {
+                name,
+                caffeine,
+                sugar,
+                calories,
+                color,
+            } => {
+                db::add_flavor(&conn, &name, caffeine, sugar, calories, &color)?;
+                println!("Added flavor {name}");
+            }
+            FlavorCommand::List => println!("Listing flavors"),
         },
-        None => print!("No command provided"),
+        None => println!("No command provided"),
     }
     Ok(())
 }

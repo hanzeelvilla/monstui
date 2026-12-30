@@ -16,8 +16,8 @@ cargo run -- --help
 
 ## Usage
 
-These commands work today. They validate their arguments and print what they
-received.
+These commands work today. `flavor add` saves to a local SQLite database; the
+others only validate their arguments and print a message.
 
 ```sh
 # Log a can (date and time default to now)
@@ -80,6 +80,7 @@ Planned:
 ```text
 src/main.rs      entry point and command handling
 src/cli.rs       command line definition (clap)
+src/db.rs        SQLite schema and queries
 docs/design.md   rules, data model, commands and stack
 docs/status.md   progress and next steps
 ```
