@@ -30,11 +30,10 @@ required, everything else is filled in automatically or optional.
 |---|---|---|
 | id | automatic | |
 | name | yes | unique, case-insensitive |
-| line | yes | Original, Ultra, Juice, Java... |
 | caffeine_mg | yes | per can |
-| sugar_g | no | per can |
-| calories | no | perV can |
-| color | no | used by the UI |
+| sugar_g | yes | per can, 0 for sugar-free |
+| calories | yes | per can |
+| color | yes | used by the UI |
 
 ### Entry (one can)
 
@@ -45,10 +44,6 @@ required, everything else is filled in automatically or optional.
 | drunk_at | no | now |
 | price | yes | |
 | caffeine_mg | automatic | copied from the flavor |
-| rating | no | empty (1-5) |
-| place | no | empty |
-| reason | no | empty |
-| note | no | empty |
 
 ## Commands
 
@@ -58,13 +53,12 @@ monstui add "mango loco" --price 45 --at "2027-01-03 14:30"
 monstui list
 monstui edit <id> [--flavor ...] [--at ...] [--price ...]
 monstui delete <id>
-monstui flavor add "<name>" --line <line> --caffeine <mg>
+monstui flavor add "<name>" --caffeine <mg> --sugar <g> --calories <kcal> --color <color>
 monstui flavor list
 monstui flavor edit "<name>" [...]
 monstui flavor delete "<name>"
 ```
 
-`add` and `edit` also accept `--rating`, `--place`, `--reason` and `--note`.
 Running `monstui` with no command opens the TUI.
 
 ## TUI features
