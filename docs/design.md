@@ -58,7 +58,7 @@ monstui edit <id> [--flavor ...] [--at ...] [--price ...]
 monstui delete <id>
 monstui flavor add "<name>" --caffeine <mg> --sugar <g> --calories <kcal> --color <color>
 monstui flavor list
-monstui flavor edit "<name>" [...]
+monstui flavor edit "<name>" [--name ...] [--caffeine ...] [--sugar ...] [--calories ...] [--color ...]
 monstui flavor delete "<name>"
 ```
 

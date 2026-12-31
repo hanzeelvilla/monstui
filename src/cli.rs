@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand};
+use clap::{ArgGroup, Parser, Subcommand};
 use time::{PrimitiveDateTime, macros::format_description};
 
 fn parse_datetime(s: &str) -> Result<PrimitiveDateTime, time::error::Parse> {
@@ -26,6 +26,23 @@ pub enum Command {
     },
     /// List logged cans
     List,
+    /// Edit a logged can
+    #[command(group(
+        ArgGroup::new("changes")
+            .required(true)
+            .multiple(true)
+            .args(["flavor", "price", "at"])
+    ))]
+    Edit {
+        /// ID shown by `list`
+        id: i64,
+        #[arg(long, value_parser = parse_flavor_name)]
+        flavor: Option<String>,
+        #[arg(long, value_parser = parse_price)]
+        price: Option<f64>,
+        #[arg(long, value_parser = parse_datetime)]
+        at: Option<PrimitiveDateTime>,
+    },
     /// Delete a logged can
     Delete {
         /// ID shown by `list`
@@ -56,6 +73,28 @@ pub enum FlavorCommand {
     },
     /// List all flavors in the catalog
     List,
+    /// Edit a flavor in the catalog
+    #[command(group(
+        ArgGroup::new("changes")
+            .required(true)
+            .multiple(true)
+            .args(["new_name", "caffeine", "sugar", "calories", "color"])
+    ))]
+    Edit {
+        #[arg(value_parser = parse_flavor_name)]
+        name: String,
+        /// Rename the flavor
+        #[arg(long = "name", value_name = "NAME", value_parser = parse_flavor_name)]
+        new_name: Option<String>,
+        #[arg(long)]
+        caffeine: Option<u32>,
+        #[arg(long)]
+        sugar: Option<u32>,
+        #[arg(long)]
+        calories: Option<u32>,
+        #[arg(long, value_parser = parse_non_empty)]
+        color: Option<String>,
+    },
     /// Delete a flavor that has no logged cans
     Delete {
         #[arg(value_parser = parse_flavor_name)]

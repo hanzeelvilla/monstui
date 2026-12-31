@@ -53,6 +53,24 @@ fn main() -> color_eyre::Result<()> {
                 }
             }
         }
+        Some(Command::Edit {
+            id,
+            flavor,
+            price,
+            at,
+        }) => {
+            let flavor_id = match flavor {
+                Some(name) => {
+                    let flavor = db::find_flavor_by_name(&conn, &name)?
+                        .ok_or_else(|| eyre!("Flavor '{}' not found in catalog", name))?;
+                    Some(flavor.id)
+                }
+                None => None,
+            };
+
+            db::edit_entry(&conn, id, flavor_id, price, at)?;
+            println!("Updated entry {id}");
+        }
         Some(Command::Delete { id }) => {
             db::delete_entry(&conn, id)?;
             println!("Deleted entry {id}");
@@ -91,6 +109,25 @@ fn main() -> color_eyre::Result<()> {
                         );
                     }
                 }
+            }
+            FlavorCommand::Edit {
+                name,
+                new_name,
+                caffeine,
+                sugar,
+                calories,
+                color,
+            } => {
+                db::edit_flavor(
+                    &conn,
+                    &name,
+                    new_name.as_deref(),
+                    caffeine,
+                    sugar,
+                    calories,
+                    color.as_deref(),
+                )?;
+                println!("Updated flavor {}", new_name.unwrap_or(name));
             }
             FlavorCommand::Delete { name } => {
                 db::delete_flavor(&conn, &name)?;

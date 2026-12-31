@@ -144,6 +144,40 @@ pub fn add_flavor(
     }
 }
 
+pub fn edit_flavor(
+    conn: &Connection,
+    name: &str,
+    new_name: Option<&str>,
+    caffeine: Option<u32>,
+    sugar: Option<u32>,
+    calories: Option<u32>,
+    color: Option<&str>,
+) -> Result<()> {
+    let result = conn.execute(
+        "UPDATE flavors SET
+             name     = COALESCE(?2, name),
+             caffeine = COALESCE(?3, caffeine),
+             sugar    = COALESCE(?4, sugar),
+             calories = COALESCE(?5, calories),
+             color    = COALESCE(?6, color)
+         WHERE name = ?1",
+        (name, new_name, caffeine, sugar, calories, color),
+    );
+
+    match result {
+        Ok(0) => Err(eyre!("Flavor \"{name}\" not found in catalog")),
+        Ok(_) => Ok(()),
+        Err(rusqlite::Error::SqliteFailure(e, _))
+            if e.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE =>
+        {
+            // Only a rename can break the unique constraint
+            let new_name = new_name.unwrap_or(name);
+            Err(eyre!("Flavor \"{new_name}\" already exists"))
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
 pub fn delete_flavor(conn: &Connection, name: &str) -> Result<()> {
     let result = conn.execute("DELETE FROM flavors WHERE name = ?1", [name]);
 
@@ -172,6 +206,31 @@ pub fn list_entries(conn: &Connection) -> Result<Vec<Entry>> {
 
     let entries = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(entries)
+}
+
+pub fn edit_entry(
+    conn: &Connection,
+    id: i64,
+    flavor_id: Option<i64>,
+    price: Option<f64>,
+    drunk_at: Option<PrimitiveDateTime>,
+) -> Result<()> {
+    let drunk_at = drunk_at.map(format_datetime).transpose()?;
+
+    let updated = conn.execute(
+        "UPDATE entries SET
+             flavor_id = COALESCE(?2, flavor_id),
+             price     = COALESCE(?3, price),
+             drunk_at  = COALESCE(?4, drunk_at)
+         WHERE id = ?1",
+        (id, flavor_id, price, drunk_at),
+    )?;
+
+    if updated == 0 {
+        Err(eyre!("Entry {id} not found"))
+    } else {
+        Ok(())
+    }
 }
 
 pub fn delete_entry(conn: &Connection, id: i64) -> Result<()> {
