@@ -18,7 +18,7 @@ pub enum Command {
     /// Log a can
     Add {
         flavor: String,
-        #[arg(long)]
+        #[arg(long, value_parser = parse_price)]
         price: f64,
         #[arg(long, value_parser = parse_datetime)]
         at: Option<PrimitiveDateTime>,
@@ -59,5 +59,15 @@ fn parse_non_empty(s: &str) -> Result<String, String> {
         Err("Value cannot be empty".to_string())
     } else {
         Ok(value.to_string())
+    }
+}
+
+fn parse_price(s: &str) -> Result<f64, String> {
+    let price: f64 = s.parse().map_err(|_| "Invalid price format".to_string())?;
+
+    if price.is_finite() && price >= 0.0 {
+        Ok(price)
+    } else {
+        Err("Price must be zero or greater".to_string())
     }
 }

@@ -1,6 +1,9 @@
 use std::fs;
 
-use color_eyre::{Result, eyre::OptionExt};
+use color_eyre::{
+    Result,
+    eyre::{OptionExt, eyre},
+};
 use directories::ProjectDirs;
 use rusqlite::Connection;
 
@@ -65,9 +68,19 @@ pub fn add_flavor(
     calories: u32,
     color: &str,
 ) -> Result<()> {
-    conn.execute(
+    let result = conn.execute(
         "INSERT INTO flavors (name, caffeine, sugar, calories, color) VALUES (?1, ?2, ?3, ?4, ?5)",
         (name, caffeine, sugar, calories, color),
-    )?;
-    Ok(())
+    );
+
+    match result {
+        Ok(_) => Ok(()),
+        Err(rusqlite::Error::SqliteFailure(e, _))
+            if e.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE =>
+        {
+            Err(eyre!("Flavor \"{name}\" already exists"))
+        }
+
+        Err(e) => Err(e.into()),
+    }
 }
