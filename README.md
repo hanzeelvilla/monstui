@@ -16,8 +16,7 @@ cargo run -- --help
 
 ## Usage
 
-These commands work today. `flavor add` saves to a local SQLite database; the
-others only validate their arguments and print a message.
+These commands work today and use a local SQLite database.
 
 ```sh
 # Log a can (date and time default to now)
@@ -34,6 +33,12 @@ cargo run -- flavor add "Mango Loco" --caffeine 160 --sugar 54 --calories 210 --
 
 # List the catalog
 cargo run -- flavor list
+
+# Delete a logged can, using the ID shown by `list`
+cargo run -- delete 1
+
+# Delete a flavor that has no logged cans
+cargo run -- flavor delete "Mango Loco"
 ```
 
 | Argument | Meaning |
@@ -50,9 +55,7 @@ cargo run -- flavor list
 ```text
 monstui                                 open the TUI
 monstui edit <id> [--flavor ...] [--at ...] [--price ...]
-monstui delete <id>
 monstui flavor edit "<name>" [...]
-monstui flavor delete "<name>"
 ```
 
 ## Features

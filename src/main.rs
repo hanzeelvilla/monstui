@@ -31,7 +31,32 @@ fn main() -> color_eyre::Result<()> {
                 db::format_datetime(drunk_at)?
             );
         }
-        Some(Command::List) => println!("Listing cans"),
+        Some(Command::List) => {
+            let entries = db::list_entries(&conn)?;
+
+            if entries.is_empty() {
+                println!("No entries found");
+            } else {
+                println!(
+                    "{:>4}  {:<30}  {:>8}  {:<16}",
+                    "ID", "FLAVOR", "PRICE", "DRUNK AT"
+                );
+
+                for entry in entries {
+                    println!(
+                        "{:>4}  {:<30}  ${:>7.2}  {:<16}",
+                        entry.id,
+                        entry.flavor,
+                        entry.price,
+                        db::format_datetime(entry.drunk_at)?
+                    );
+                }
+            }
+        }
+        Some(Command::Delete { id }) => {
+            db::delete_entry(&conn, id)?;
+            println!("Deleted entry {id}");
+        }
         Some(Command::Flavor { command }) => match command {
             FlavorCommand::Add {
                 name,
@@ -66,6 +91,10 @@ fn main() -> color_eyre::Result<()> {
                         );
                     }
                 }
+            }
+            FlavorCommand::Delete { name } => {
+                db::delete_flavor(&conn, &name)?;
+                println!("Deleted flavor {name}");
             }
         },
         None => println!("No command provided"),

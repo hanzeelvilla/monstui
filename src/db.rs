@@ -5,8 +5,11 @@ use color_eyre::{
     eyre::{OptionExt, eyre},
 };
 use directories::ProjectDirs;
-use rusqlite::{Connection, OptionalExtension, Row};
-use time::{PrimitiveDateTime, macros::format_description};
+use rusqlite::{Connection, OptionalExtension, Row, types::Type};
+use time::{PrimitiveDateTime, format_description::BorrowedFormatItem, macros::format_description};
+
+const DATETIME_FORMAT: &[BorrowedFormatItem] =
+    format_description!("[year]-[month]-[day] [hour]:[minute]");
 
 const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS flavors (
@@ -35,6 +38,13 @@ pub struct Flavor {
     pub color: String,
 }
 
+pub struct Entry {
+    pub id: i64,
+    pub flavor: String,
+    pub price: f64,
+    pub drunk_at: PrimitiveDateTime,
+}
+
 pub fn open() -> Result<Connection> {
     let dirs = ProjectDirs::from("", "", "monstui").ok_or_eyre("No home directory found")?;
     fs::create_dir_all(dirs.data_dir())?;
@@ -56,9 +66,22 @@ fn flavor_from_row(row: &Row) -> rusqlite::Result<Flavor> {
     })
 }
 
+fn entry_from_row(row: &Row) -> rusqlite::Result<Entry> {
+    let text: String = row.get("drunk_at")?;
+    let drunk_at = PrimitiveDateTime::parse(&text, DATETIME_FORMAT).map_err(|e| {
+        rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(e))
+    })?;
+
+    Ok(Entry {
+        id: row.get("id")?,
+        flavor: row.get("flavor")?,
+        price: row.get("price")?,
+        drunk_at,
+    })
+}
+
 pub fn format_datetime(datetime: PrimitiveDateTime) -> Result<String> {
-    let format = format_description!("[year]-[month]-[day] [hour]:[minute]");
-    Ok(datetime.format(&format)?)
+    Ok(datetime.format(DATETIME_FORMAT)?)
 }
 
 pub fn find_flavor_by_name(conn: &Connection, name: &str) -> Result<Option<Flavor>> {
@@ -118,5 +141,45 @@ pub fn add_flavor(
         }
 
         Err(e) => Err(e.into()),
+    }
+}
+
+pub fn delete_flavor(conn: &Connection, name: &str) -> Result<()> {
+    let result = conn.execute("DELETE FROM flavors WHERE name = ?1", [name]);
+
+    match result {
+        Ok(0) => Err(eyre!("Flavor \"{name}\" not found in catalog")),
+        Ok(_) => Ok(()),
+        Err(rusqlite::Error::SqliteFailure(e, _))
+            if e.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_FOREIGNKEY =>
+        {
+            Err(eyre!(
+                "Flavor \"{name}\" has logged cans and cannot be deleted"
+            ))
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+pub fn list_entries(conn: &Connection) -> Result<Vec<Entry>> {
+    let mut stmt = conn.prepare(
+        "SELECT e.id, f.name AS flavor, e.price, e.drunk_at
+         FROM entries e
+         JOIN flavors f ON e.flavor_id = f.id
+         ORDER BY e.drunk_at DESC",
+    )?;
+    let rows = stmt.query_map([], entry_from_row)?;
+
+    let entries = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(entries)
+}
+
+pub fn delete_entry(conn: &Connection, id: i64) -> Result<()> {
+    let deleted = conn.execute("DELETE FROM entries WHERE id = ?1", [id])?;
+
+    if deleted == 0 {
+        Err(eyre!("Entry {id} not found"))
+    } else {
+        Ok(())
     }
 }

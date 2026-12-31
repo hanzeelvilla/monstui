@@ -26,6 +26,11 @@ pub enum Command {
     },
     /// List logged cans
     List,
+    /// Delete a logged can
+    Delete {
+        /// ID shown by `list`
+        id: i64,
+    },
 
     /// Manage the flavor catalog
     Flavor {
@@ -51,6 +56,11 @@ pub enum FlavorCommand {
     },
     /// List all flavors in the catalog
     List,
+    /// Delete a flavor that has no logged cans
+    Delete {
+        #[arg(value_parser = parse_flavor_name)]
+        name: String,
+    },
 }
 
 fn parse_flavor_name(s: &str) -> Result<String, String> {

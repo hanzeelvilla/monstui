@@ -7,18 +7,17 @@ Last updated: 2026-12-31
 - Documentation written.
 - Project created with `cargo new` (edition 2024) with the v0.1 dependencies added.
 - Initial commit on `main`, pushed to `origin`.
-- CLI in `src/cli.rs` parses `add` (with `--at`), `list`, `flavor add` and
-  `flavor list`.
-- SQLite schema in `src/db.rs`; `flavor add` saves to the database and
-  `flavor list` shows the catalog as a table. `add` and `list` only print.
+- CLI in `src/cli.rs` parses `add` (with `--at`), `list`, `delete`, `flavor add`,
+  `flavor list` and `flavor delete`.
+- SQLite schema in `src/db.rs`; `add`, `list`, `delete`, `flavor add`,
+  `flavor list` and `flavor delete` work against the database.
 
 ## Next step
 
 Continue v0.1:
 
-1. Implement `add`, then `list`.
-2. Add the `edit` and `delete` commands, including `flavor edit` and
-   `flavor delete`.
+1. Add the `edit` and `flavor edit` commands.
+2. Suggest the closest matches when a flavor is unknown.
 
 ## Roadmap
 
