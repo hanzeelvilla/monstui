@@ -32,7 +32,29 @@ fn main() -> color_eyre::Result<()> {
                 db::add_flavor(&conn, &name, caffeine, sugar, calories, &color)?;
                 println!("Added flavor {name}");
             }
-            FlavorCommand::List => println!("Listing flavors"),
+            FlavorCommand::List => {
+                let flavors = db::list_flavors(&conn)?;
+
+                if flavors.is_empty() {
+                    println!("No flavors found");
+                } else {
+                    println!(
+                        "{:<30} {:>8} {:>8} {:>8} {:>8}",
+                        "NAME", "CAFFEINE", "SUGAR", "CALORIES", "COLOR"
+                    );
+
+                    for flavor in flavors {
+                        println!(
+                            "{:<30} {:>8} {:>8} {:>8} {:>8}",
+                            flavor.name,
+                            flavor.caffeine,
+                            flavor.sugar,
+                            flavor.calories,
+                            flavor.color
+                        );
+                    }
+                }
+            }
         },
         None => println!("No command provided"),
     }

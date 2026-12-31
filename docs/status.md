@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## Where we are
 
@@ -9,15 +9,16 @@ Last updated: 2026-12-30
 - Initial commit on `main`, pushed to `origin`.
 - CLI in `src/cli.rs` parses `add` (with `--at`), `list`, `flavor add` and
   `flavor list`.
-- SQLite schema in `src/db.rs`; `flavor add` saves to the database, the other
-  commands only print.
+- SQLite schema in `src/db.rs`; `flavor add` saves to the database and
+  `flavor list` shows the catalog as a table. `add` and `list` only print.
 
 ## Next step
 
 Continue v0.1:
 
-1. Implement `flavor list`, then `add` and `list`.
-2. Add the `edit` and `delete` commands.
+1. Implement `add`, then `list`.
+2. Add the `edit` and `delete` commands, including `flavor edit` and
+   `flavor delete`.
 
 ## Roadmap
 

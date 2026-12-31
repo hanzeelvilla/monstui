@@ -22,6 +22,14 @@ const SCHEMA: &str = "
     );
 ";
 
+pub struct Flavor {
+    pub name: String,
+    pub caffeine: u32,
+    pub sugar: u32,
+    pub calories: u32,
+    pub color: String,
+}
+
 pub fn open() -> Result<Connection> {
     let dirs = ProjectDirs::from("", "", "monstui").ok_or_eyre("No home directory found")?;
     fs::create_dir_all(dirs.data_dir())?;
@@ -30,6 +38,23 @@ pub fn open() -> Result<Connection> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     conn.execute_batch(SCHEMA)?;
     Ok(conn)
+}
+
+pub fn list_flavors(conn: &Connection) -> Result<Vec<Flavor>> {
+    let mut stmt =
+        conn.prepare("SELECT name, caffeine, sugar, calories, color FROM flavors ORDER BY name")?;
+    let rows = stmt.query_map([], |row| {
+        Ok(Flavor {
+            name: row.get(0)?,
+            caffeine: row.get(1)?,
+            sugar: row.get(2)?,
+            calories: row.get(3)?,
+            color: row.get(4)?,
+        })
+    })?;
+
+    let flavors = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(flavors)
 }
 
 pub fn add_flavor(
