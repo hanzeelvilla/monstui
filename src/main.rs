@@ -3,6 +3,7 @@ mod db;
 
 use clap::Parser;
 use cli::{Cli, Command, FlavorCommand};
+use color_eyre::eyre::eyre;
 use time::PrimitiveDateTime;
 
 fn main() -> color_eyre::Result<()> {
@@ -18,7 +19,17 @@ fn main() -> color_eyre::Result<()> {
                     PrimitiveDateTime::new(now.date(), now.time())
                 }
             };
-            println!("Added {} can at {} for ${}", flavor, drunk_at, price);
+
+            let flavor = db::find_flavor_by_name(&conn, &flavor)?
+                .ok_or_else(|| eyre!("Flavor '{}' not found in catalog", flavor))?;
+            db::add_entry(&conn, flavor.id, price, drunk_at)?;
+
+            println!(
+                "Logged a {} can for ${:.2} at {}",
+                flavor.name,
+                price,
+                db::format_datetime(drunk_at)?
+            );
         }
         Some(Command::List) => println!("Listing cans"),
         Some(Command::Flavor { command }) => match command {
@@ -39,13 +50,14 @@ fn main() -> color_eyre::Result<()> {
                     println!("No flavors found");
                 } else {
                     println!(
-                        "{:<30} {:>8} {:>8} {:>8} {:>8}",
-                        "NAME", "CAFFEINE", "SUGAR", "CALORIES", "COLOR"
+                        "{:>4}  {:<30}  {:>8}  {:>5}  {:>8}  {:<10}",
+                        "ID", "NAME", "CAFFEINE", "SUGAR", "CALORIES", "COLOR"
                     );
 
                     for flavor in flavors {
                         println!(
-                            "{:<30} {:>8} {:>8} {:>8} {:>8}",
+                            "{:>4}  {:<30}  {:>8}  {:>5}  {:>8}  {:<10}",
+                            flavor.id,
                             flavor.name,
                             flavor.caffeine,
                             flavor.sugar,

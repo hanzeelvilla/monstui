@@ -10,6 +10,10 @@ required, everything else is filled in automatically or optional.
 - **Only catalog flavors can be logged.** An unknown flavor is rejected and the
   app suggests the closest matches.
 - **New flavors are added to the catalog first**, with their own command.
+- **Flavor names are stored as slugs.** Any name typed by the user is trimmed,
+  lowercased and its spaces are replaced with hyphens (`Ultra White` becomes
+  `ultra-white`), both when adding a flavor and when looking one up. The slug is
+  also what the app displays.
 - **All cans are 473 ml.** Size is a single constant, not a stored field.
 - **Caffeine is set per flavor**, taken from the can label. It varies between
   flavors.
@@ -29,7 +33,7 @@ required, everything else is filled in automatically or optional.
 | Field       | Required  | Notes                     |
 | ----------- | --------- | ------------------------- |
 | id          | automatic |                           |
-| name        | yes       | unique, case-insensitive  |
+| name        | yes       | unique slug               |
 | caffeine_mg | yes       | per can                   |
 | sugar_g     | yes       | per can, 0 for sugar-free |
 | calories    | yes       | per can                   |

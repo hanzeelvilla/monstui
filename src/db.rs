@@ -5,7 +5,8 @@ use color_eyre::{
     eyre::{OptionExt, eyre},
 };
 use directories::ProjectDirs;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, Row};
+use time::{PrimitiveDateTime, macros::format_description};
 
 const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS flavors (
@@ -26,6 +27,7 @@ const SCHEMA: &str = "
 ";
 
 pub struct Flavor {
+    pub id: i64,
     pub name: String,
     pub caffeine: u32,
     pub sugar: u32,
@@ -43,18 +45,52 @@ pub fn open() -> Result<Connection> {
     Ok(conn)
 }
 
+fn flavor_from_row(row: &Row) -> rusqlite::Result<Flavor> {
+    Ok(Flavor {
+        id: row.get("id")?,
+        name: row.get("name")?,
+        caffeine: row.get("caffeine")?,
+        sugar: row.get("sugar")?,
+        calories: row.get("calories")?,
+        color: row.get("color")?,
+    })
+}
+
+pub fn format_datetime(datetime: PrimitiveDateTime) -> Result<String> {
+    let format = format_description!("[year]-[month]-[day] [hour]:[minute]");
+    Ok(datetime.format(&format)?)
+}
+
+pub fn find_flavor_by_name(conn: &Connection, name: &str) -> Result<Option<Flavor>> {
+    let flavor = conn
+        .query_row(
+            "SELECT id, name, caffeine, sugar, calories, color FROM flavors WHERE name = ?1",
+            [name],
+            flavor_from_row,
+        )
+        .optional()?;
+    Ok(flavor)
+}
+
+pub fn add_entry(
+    conn: &Connection,
+    flavor_id: i64,
+    price: f64,
+    drunk_at: PrimitiveDateTime,
+) -> Result<()> {
+    let drunk_at = format_datetime(drunk_at)?;
+
+    conn.execute(
+        "INSERT INTO entries (flavor_id, price, drunk_at) VALUES (?1, ?2, ?3)",
+        (flavor_id, price, drunk_at),
+    )?;
+    Ok(())
+}
+
 pub fn list_flavors(conn: &Connection) -> Result<Vec<Flavor>> {
-    let mut stmt =
-        conn.prepare("SELECT name, caffeine, sugar, calories, color FROM flavors ORDER BY name")?;
-    let rows = stmt.query_map([], |row| {
-        Ok(Flavor {
-            name: row.get(0)?,
-            caffeine: row.get(1)?,
-            sugar: row.get(2)?,
-            calories: row.get(3)?,
-            color: row.get(4)?,
-        })
-    })?;
+    let mut stmt = conn
+        .prepare("SELECT id, name, caffeine, sugar, calories, color FROM flavors ORDER BY name")?;
+    let rows = stmt.query_map([], flavor_from_row)?;
 
     let flavors = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(flavors)

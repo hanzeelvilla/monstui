@@ -17,6 +17,7 @@ pub struct Cli {
 pub enum Command {
     /// Log a can
     Add {
+        #[arg(value_parser = parse_flavor_name)]
         flavor: String,
         #[arg(long, value_parser = parse_price)]
         price: f64,
@@ -37,7 +38,7 @@ pub enum Command {
 pub enum FlavorCommand {
     /// Add a new flavor to the catalog
     Add {
-        #[arg(value_parser = parse_non_empty)]
+        #[arg(value_parser = parse_flavor_name)]
         name: String,
         #[arg(long)]
         caffeine: u32,
@@ -50,6 +51,20 @@ pub enum FlavorCommand {
     },
     /// List all flavors in the catalog
     List,
+}
+
+fn parse_flavor_name(s: &str) -> Result<String, String> {
+    let name = s
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join("-")
+        .to_lowercase();
+
+    if name.is_empty() {
+        Err("Flavor name cannot be empty".to_string())
+    } else {
+        Ok(name)
+    }
 }
 
 fn parse_non_empty(s: &str) -> Result<String, String> {
