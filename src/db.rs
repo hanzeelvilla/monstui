@@ -48,6 +48,14 @@ pub struct Entry {
     pub drunk_at: PrimitiveDateTime,
 }
 
+/// Narrows the history; `None` fields match every can
+#[derive(Default, PartialEq)]
+pub struct Filter {
+    pub flavor: Option<String>,
+    /// As `YYYY-MM`
+    pub month: Option<String>,
+}
+
 pub fn open() -> Result<Connection> {
     let dirs = ProjectDirs::from("", "", "monstui").ok_or_eyre("No home directory found")?;
     fs::create_dir_all(dirs.data_dir())?;
@@ -203,17 +211,30 @@ pub fn delete_flavor(conn: &Connection, name: &str) -> Result<()> {
     }
 }
 
-pub fn list_entries(conn: &Connection) -> Result<Vec<Entry>> {
+pub fn list_entries(conn: &Connection, filter: &Filter) -> Result<Vec<Entry>> {
     let mut stmt = conn.prepare(
         "SELECT e.id, f.name AS flavor, e.price, e.drunk_at
          FROM entries e
          JOIN flavors f ON e.flavor_id = f.id
+         WHERE (?1 IS NULL OR f.name = ?1)
+           AND (?2 IS NULL OR substr(e.drunk_at, 1, 7) = ?2)
          ORDER BY e.drunk_at DESC",
     )?;
-    let rows = stmt.query_map([], entry_from_row)?;
+    let params = (filter.flavor.as_deref(), filter.month.as_deref());
+    let rows = stmt.query_map(params, entry_from_row)?;
 
     let entries = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(entries)
+}
+
+/// Months with logged cans as `YYYY-MM`, newest first
+pub fn list_months(conn: &Connection) -> Result<Vec<String>> {
+    let mut stmt =
+        conn.prepare("SELECT DISTINCT substr(drunk_at, 1, 7) FROM entries ORDER BY 1 DESC")?;
+    let rows = stmt.query_map([], |row| row.get(0))?;
+
+    let months = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(months)
 }
 
 pub fn edit_entry(

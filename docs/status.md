@@ -17,10 +17,12 @@ Last updated: 2027-01-01
 - The add and edit popup (`src/tui/form.rs`) works and saves to the database.
   The flavor is picked from the catalog with the left and right keys.
 - Cans can be deleted from the history with `d`, after a confirmation popup.
+- The history can be filtered by flavor and month with the `f` popup
+  (`src/tui/filter.rs`).
 
 ## Next step
 
-Continue v0.2: history filters.
+Start v0.3: dashboard, stats and yearly heatmap.
 
 ## Roadmap
 
@@ -28,7 +30,7 @@ Goal: have v0.1 ready by January 1, 2027.
 
 - [x] v0.1: SQLite, flavor catalog, and the `add`, `list`, `edit`, `delete` and
       `flavor` commands
-- [ ] v0.2: TUI with history and form
+- [x] v0.2: TUI with history and form
 - [ ] v0.3: dashboard, stats and yearly heatmap
 - [ ] v0.4: caffeine warning, collection and CSV export
 - [ ] December 2027: Wrapped-style yearly recap

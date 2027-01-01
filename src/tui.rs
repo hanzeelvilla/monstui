@@ -1,3 +1,4 @@
+mod filter;
 mod form;
 
 use ratatui::{
@@ -11,14 +12,18 @@ use ratatui::{
 use rusqlite::Connection;
 
 use crate::db;
+use filter::FilterForm;
 use form::{Form, Outcome};
 
 struct App<'a> {
     conn: &'a Connection,
+    /// Cans matching `filter`
     entries: Vec<db::Entry>,
+    filter: db::Filter,
     table: TableState,
     /// Open popup, if any
     form: Option<Form>,
+    filter_form: Option<FilterForm>,
     /// ID of the entry waiting for delete confirmation
     pending_delete: Option<i64>,
     should_quit: bool,
@@ -28,9 +33,11 @@ impl<'a> App<'a> {
     fn new(conn: &'a Connection) -> color_eyre::Result<Self> {
         Ok(Self {
             conn,
-            entries: db::list_entries(conn)?,
+            entries: db::list_entries(conn, &db::Filter::default())?,
+            filter: db::Filter::default(),
             table: TableState::default().with_selected(0),
             form: None,
+            filter_form: None,
             pending_delete: None,
             should_quit: false,
         })
@@ -51,6 +58,10 @@ impl<'a> App<'a> {
             form.render(frame);
         }
 
+        if let Some(filter_form) = &self.filter_form {
+            filter_form.render(frame);
+        }
+
         if let Some(entry) = self
             .pending_delete
             .and_then(|id| self.entries.iter().find(|e| e.id == id))
@@ -61,11 +72,16 @@ impl<'a> App<'a> {
 
     fn render_history(&mut self, frame: &mut Frame) {
         let block = Block::bordered()
-            .title(" monstui ")
-            .title_bottom(" a add   e edit   d delete   q quit ");
+            .title(self.history_title())
+            .title_bottom(" a add   e edit   d delete   f filter   q quit ");
 
         if self.entries.is_empty() {
-            let message = Paragraph::new("No cans yet. Press a to add one.").block(block);
+            let message = if self.filter == db::Filter::default() {
+                "No cans yet. Press a to add one."
+            } else {
+                "No cans match this filter. Press f to change it."
+            };
+            let message = Paragraph::new(message).block(block);
             frame.render_widget(message, frame.area());
             return;
         }
@@ -101,6 +117,19 @@ impl<'a> App<'a> {
         frame.render_stateful_widget(table, frame.area(), &mut self.table);
     }
 
+    /// Names the active filter so missing cans are not a surprise
+    fn history_title(&self) -> String {
+        let parts = [
+            Some("monstui"),
+            self.filter.flavor.as_deref(),
+            self.filter.month.as_deref(),
+        ];
+        format!(
+            " {} ",
+            parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
+        )
+    }
+
     fn handle_event(&mut self) -> color_eyre::Result<()> {
         let event = event::read()?;
 
@@ -111,6 +140,18 @@ impl<'a> App<'a> {
                 Outcome::Saved(id) => {
                     self.form = None;
                     self.reload(id)?;
+                }
+            }
+            return Ok(());
+        }
+
+        if let Some(filter_form) = &mut self.filter_form {
+            match filter_form.handle_event(&event) {
+                filter::Outcome::Choosing => {}
+                filter::Outcome::Cancelled => self.filter_form = None,
+                filter::Outcome::Applied(filter) => {
+                    self.filter_form = None;
+                    self.apply(filter)?;
                 }
             }
             return Ok(());
@@ -143,6 +184,9 @@ impl<'a> App<'a> {
                 let selected = self.table.selected().and_then(|i| self.entries.get(i));
                 self.pending_delete = selected.map(|entry| entry.id);
             }
+            KeyCode::Char('f') => {
+                self.filter_form = Some(FilterForm::new(self.conn, &self.filter)?);
+            }
             KeyCode::Down | KeyCode::Char('j') => self.table.select_next(),
             KeyCode::Up | KeyCode::Char('k') => self.table.select_previous(),
             _ => {}
@@ -156,18 +200,26 @@ impl<'a> App<'a> {
 
         db::delete_entry(self.conn, id)?;
         self.pending_delete = None;
-        self.entries = db::list_entries(self.conn)?;
+        self.entries = db::list_entries(self.conn, &self.filter)?;
 
         let last = self.entries.len().saturating_sub(1);
         self.table.select(Some(index.min(last)));
         Ok(())
     }
 
-    /// Reloads the history and selects the given entry
+    fn apply(&mut self, filter: db::Filter) -> color_eyre::Result<()> {
+        self.entries = db::list_entries(self.conn, &filter)?;
+        self.filter = filter;
+        self.table = TableState::default().with_selected(0);
+        Ok(())
+    }
+
+    /// Reloads the history and selects the given entry, or the first one if
+    /// the filter hides it
     fn reload(&mut self, selected_id: i64) -> color_eyre::Result<()> {
-        self.entries = db::list_entries(self.conn)?;
+        self.entries = db::list_entries(self.conn, &self.filter)?;
         let index = self.entries.iter().position(|e| e.id == selected_id);
-        self.table.select(index);
+        self.table.select(index.or(Some(0)));
         Ok(())
     }
 }

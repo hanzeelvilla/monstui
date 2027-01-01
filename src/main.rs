@@ -29,7 +29,7 @@ fn main() -> color_eyre::Result<()> {
             );
         }
         Some(Command::List) => {
-            let entries = db::list_entries(&conn)?;
+            let entries = db::list_entries(&conn, &db::Filter::default())?;
 
             if entries.is_empty() {
                 println!("No entries found");

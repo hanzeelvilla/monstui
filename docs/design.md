@@ -83,6 +83,8 @@ Running `monstui` with no command opens the TUI.
 - In the form the flavor is picked from the catalog with the left and right
   keys, not typed.
 - In the form the date is optional; left empty, it means now.
+- The history can be filtered by flavor and by month, combined. `f` opens a
+  popup where both are picked with the left and right keys.
 
 ## Stack
 
