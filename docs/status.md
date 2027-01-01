@@ -25,12 +25,13 @@ Last updated: 2027-01-01
   caffeine today and the Monster-free streak.
 - The dashboard has the logo, large digits, the latest cans and the yearly
   heatmap (modules in `src/tui/dashboard/`).
+- The stats screen (`src/tui/stats.rs`, tab `3`) is done.
 - The `t` popup (`src/tui/theme.rs`) sets the color theme, saved to
   `config.toml` by `src/config.rs`.
 
 ## Next step
 
-Add the stats screen (tab `3`).
+Start v0.4: caffeine warning, collection and CSV export.
 
 ## Roadmap
 
@@ -39,7 +40,7 @@ Goal: have v0.1 ready by January 1, 2027.
 - [x] v0.1: SQLite, flavor catalog, and the `add`, `list`, `edit`, `delete` and
       `flavor` commands
 - [x] v0.2: TUI with history and form
-- [ ] v0.3: dashboard, stats, yearly heatmap, logo and color theme
+- [x] v0.3: dashboard, stats, yearly heatmap, logo and color theme
 - [ ] v0.4: caffeine warning, collection and CSV export
 - [ ] December 2027: Wrapped-style yearly recap
 - [ ] Postponed, no version yet: suggest the closest matches when a flavor is

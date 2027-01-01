@@ -92,6 +92,18 @@ Running `monstui` with no command opens the TUI.
 - In small terminals the logo shrinks or hides, the digits become plain text
   and the heatmap shows only the latest weeks that fit or hides.
 
+## Stats
+
+- Everything counts the current calendar year only.
+- The screen shows the favorite flavor, projected cans and spend, cans per
+  month, and the typical weekday and hour.
+- The favorite flavor is the one with most cans; a tie goes to the most
+  recently drunk.
+- The projection is the daily average so far times the days of the year. It
+  shows `-` during the first 7 days.
+- The typical day and hour are the most repeated ones.
+- In small terminals the charts shrink, and the day and hour charts hide.
+
 ## Screens and navigation
 
 - The home screen is the history in v0.2 and the dashboard from v0.3 on.

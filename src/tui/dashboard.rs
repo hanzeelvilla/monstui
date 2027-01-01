@@ -78,7 +78,7 @@ pub fn render(frame: &mut Frame, area: Rect, data: &Data, accent: Color) {
     frame.render_widget(Line::from(" a add   t theme   q quit"), help);
 }
 
-fn panel(title: &str, accent: Color) -> Block<'_> {
+pub(super) fn panel<'a>(title: impl Into<Line<'a>>, accent: Color) -> Block<'a> {
     Block::bordered()
         .border_type(BorderType::Rounded)
         .title(title)
@@ -165,7 +165,7 @@ fn render_figures(frame: &mut Frame, area: Rect, data: &Data, accent: Color) {
 }
 
 /// Draws the first value that fits in large characters, or else plain text
-fn render_value(frame: &mut Frame, area: Rect, values: &[String], unit: &str) {
+pub(super) fn render_value(frame: &mut Frame, area: Rect, values: &[String], unit: &str) {
     let suffix = if unit.is_empty() {
         String::new()
     } else {

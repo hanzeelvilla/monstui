@@ -1,6 +1,7 @@
 mod dashboard;
 mod filter;
 mod form;
+mod stats;
 mod theme;
 
 use ratatui::{
@@ -25,12 +26,14 @@ use theme::ThemeForm;
 enum Screen {
     Dashboard,
     History,
+    Stats,
 }
 
 struct App<'a> {
     conn: &'a Connection,
     screen: Screen,
     dashboard: dashboard::Data,
+    stats: stats::Data,
     config: Config,
     /// Theme color
     accent: Color,
@@ -56,6 +59,7 @@ impl<'a> App<'a> {
             config,
             conn,
             dashboard: dashboard::Data::load(conn)?,
+            stats: stats::Data::load(conn)?,
             entries: db::list_entries(conn, &db::Filter::default())?,
             filter: db::Filter::default(),
             table: TableState::default().with_selected(0),
@@ -80,7 +84,7 @@ impl<'a> App<'a> {
         let [tabs_area, body] =
             Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(frame.area());
 
-        let tabs = Tabs::new(["1 Dashboard", "2 History"])
+        let tabs = Tabs::new(["1 Dashboard", "2 History", "3 Stats"])
             .select(self.screen as usize)
             .highlight_style(Style::new().fg(self.accent).reversed());
         frame.render_widget(tabs, tabs_area);
@@ -88,6 +92,7 @@ impl<'a> App<'a> {
         match self.screen {
             Screen::Dashboard => dashboard::render(frame, body, &self.dashboard, self.accent),
             Screen::History => self.render_history(frame, body),
+            Screen::Stats => stats::render(frame, body, &self.stats, self.accent),
         }
 
         if let Some(form) = &self.form {
@@ -230,6 +235,7 @@ impl<'a> App<'a> {
             KeyCode::Char('a') => self.form = Some(Form::add(self.conn)?),
             KeyCode::Char('1') => self.screen = Screen::Dashboard,
             KeyCode::Char('2') => self.screen = Screen::History,
+            KeyCode::Char('3') => self.screen = Screen::Stats,
             KeyCode::Char('t') => {
                 let active = self.config.theme.as_deref();
                 self.theme_form = Some(ThemeForm::new(self.conn, active)?);
@@ -272,7 +278,7 @@ impl<'a> App<'a> {
 
         let last = self.entries.len().saturating_sub(1);
         self.table.select(Some(index.min(last)));
-        self.refresh_dashboard()?;
+        self.refresh_screens()?;
         Ok(())
     }
 
@@ -289,11 +295,12 @@ impl<'a> App<'a> {
         self.entries = db::list_entries(self.conn, &self.filter)?;
         let index = self.entries.iter().position(|e| e.id == selected_id);
         self.table.select(index.or(Some(0)));
-        self.refresh_dashboard()
+        self.refresh_screens()
     }
 
-    fn refresh_dashboard(&mut self) -> color_eyre::Result<()> {
+    fn refresh_screens(&mut self) -> color_eyre::Result<()> {
         self.dashboard = dashboard::Data::load(self.conn)?;
+        self.stats = stats::Data::load(self.conn)?;
         Ok(())
     }
 }
