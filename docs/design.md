@@ -76,6 +76,12 @@ Running `monstui` with no command opens the TUI.
 - Warning when nearing 400 mg of caffeine a day (FDA reference for healthy adults)
 - Yearly recap
 
+## Dashboard figures
+
+- Cans and money spent count the current calendar year.
+- The Monster-free streak is the number of days since the last can: 0 if there
+  is one today, 1 if the last one was yesterday.
+
 ## Screens and navigation
 
 - The home screen is the history in v0.2 and the dashboard from v0.3 on.

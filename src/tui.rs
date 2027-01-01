@@ -1,3 +1,4 @@
+mod dashboard;
 mod filter;
 mod form;
 
@@ -24,6 +25,7 @@ enum Screen {
 struct App<'a> {
     conn: &'a Connection,
     screen: Screen,
+    summary: db::Summary,
     /// Cans matching `filter`
     entries: Vec<db::Entry>,
     filter: db::Filter,
@@ -40,6 +42,7 @@ impl<'a> App<'a> {
     fn new(conn: &'a Connection) -> color_eyre::Result<Self> {
         Ok(Self {
             conn,
+            summary: db::summary(conn, db::now()?.date())?,
             entries: db::list_entries(conn, &db::Filter::default())?,
             filter: db::Filter::default(),
             table: TableState::default().with_selected(0),
@@ -67,7 +70,7 @@ impl<'a> App<'a> {
         frame.render_widget(tabs, tabs_area);
 
         match self.screen {
-            Screen::Dashboard => render_dashboard(frame, body),
+            Screen::Dashboard => dashboard::render(frame, body, &self.summary),
             Screen::History => self.render_history(frame, body),
         }
 
@@ -225,6 +228,7 @@ impl<'a> App<'a> {
 
         let last = self.entries.len().saturating_sub(1);
         self.table.select(Some(index.min(last)));
+        self.refresh_summary()?;
         Ok(())
     }
 
@@ -241,15 +245,13 @@ impl<'a> App<'a> {
         self.entries = db::list_entries(self.conn, &self.filter)?;
         let index = self.entries.iter().position(|e| e.id == selected_id);
         self.table.select(index.or(Some(0)));
+        self.refresh_summary()
+    }
+
+    fn refresh_summary(&mut self) -> color_eyre::Result<()> {
+        self.summary = db::summary(self.conn, db::now()?.date())?;
         Ok(())
     }
-}
-
-fn render_dashboard(frame: &mut Frame, area: Rect) {
-    let block = Block::bordered()
-        .title(" monstui ")
-        .title_bottom(" a add   q quit ");
-    frame.render_widget(block, area);
 }
 
 fn render_delete_confirmation(frame: &mut Frame, entry: &db::Entry) {

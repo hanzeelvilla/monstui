@@ -20,12 +20,13 @@ Last updated: 2027-01-01
 - The history can be filtered by flavor and month with the `f` popup
   (`src/tui/filter.rs`).
 - v0.3 started: the TUI has Dashboard and History tabs (`1` and `2`). The
-  dashboard is the home screen and is still empty.
+  dashboard is the home screen.
+- The dashboard (`src/tui/dashboard.rs`) shows cans this year, total spent,
+  caffeine today and the Monster-free streak.
 
 ## Next step
 
-Show the four figures on the dashboard: cans this year, total spent, caffeine
-today and Monster-free streak.
+Add the Monster logo and the color theme popup.
 
 ## Roadmap
 

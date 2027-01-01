@@ -7,7 +7,7 @@ use color_eyre::{
 use directories::ProjectDirs;
 use rusqlite::{Connection, OptionalExtension, Row, types::Type};
 use time::{
-    OffsetDateTime, PrimitiveDateTime, format_description::BorrowedFormatItem,
+    Date, OffsetDateTime, PrimitiveDateTime, format_description::BorrowedFormatItem,
     macros::format_description,
 };
 
@@ -54,6 +54,15 @@ pub struct Filter {
     pub flavor: Option<String>,
     /// As `YYYY-MM`
     pub month: Option<String>,
+}
+
+/// The figures shown on the dashboard
+pub struct Summary {
+    pub cans_this_year: u32,
+    pub spent_this_year: f64,
+    pub caffeine_today: u32,
+    /// Days since the last can; `None` if there is none yet
+    pub free_days: Option<u32>,
 }
 
 pub fn open() -> Result<Connection> {
@@ -225,6 +234,32 @@ pub fn list_entries(conn: &Connection, filter: &Filter) -> Result<Vec<Entry>> {
 
     let entries = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(entries)
+}
+
+/// Totals for the year of `today`, its caffeine and the current streak
+pub fn summary(conn: &Connection, today: Date) -> Result<Summary> {
+    let summary = conn.query_row(
+        "SELECT
+             COUNT(*) FILTER (WHERE substr(e.drunk_at, 1, 4) = substr(?1, 1, 4)) AS cans,
+             COALESCE(SUM(e.price)
+                 FILTER (WHERE substr(e.drunk_at, 1, 4) = substr(?1, 1, 4)), 0.0) AS spent,
+             COALESCE(SUM(f.caffeine)
+                 FILTER (WHERE substr(e.drunk_at, 1, 10) = ?1), 0) AS caffeine,
+             CAST(julianday(?1) - julianday(MAX(substr(e.drunk_at, 1, 10))
+                 FILTER (WHERE substr(e.drunk_at, 1, 10) <= ?1)) AS INTEGER) AS free_days
+         FROM entries e
+         JOIN flavors f ON e.flavor_id = f.id",
+        [today.to_string()],
+        |row| {
+            Ok(Summary {
+                cans_this_year: row.get("cans")?,
+                spent_this_year: row.get("spent")?,
+                caffeine_today: row.get("caffeine")?,
+                free_days: row.get("free_days")?,
+            })
+        },
+    )?;
+    Ok(summary)
 }
 
 /// Months with logged cans as `YYYY-MM`, newest first
