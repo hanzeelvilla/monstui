@@ -1,7 +1,7 @@
 use clap::{ArgGroup, Parser, Subcommand};
 use time::{PrimitiveDateTime, macros::format_description};
 
-fn parse_datetime(s: &str) -> Result<PrimitiveDateTime, time::error::Parse> {
+pub fn parse_datetime(s: &str) -> Result<PrimitiveDateTime, time::error::Parse> {
     let format = format_description!("[year]-[month]-[day] [hour]:[minute]");
     PrimitiveDateTime::parse(s, &format)
 }
@@ -126,7 +126,7 @@ fn parse_non_empty(s: &str) -> Result<String, String> {
     }
 }
 
-fn parse_price(s: &str) -> Result<f64, String> {
+pub fn parse_price(s: &str) -> Result<f64, String> {
     let price: f64 = s.parse().map_err(|_| "Invalid price format".to_string())?;
 
     if price.is_finite() && price >= 0.0 {

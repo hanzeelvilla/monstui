@@ -1,10 +1,10 @@
 mod cli;
 mod db;
+mod tui;
 
 use clap::Parser;
 use cli::{Cli, Command, FlavorCommand};
 use color_eyre::eyre::eyre;
-use time::PrimitiveDateTime;
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;
@@ -14,10 +14,7 @@ fn main() -> color_eyre::Result<()> {
         Some(Command::Add { flavor, price, at }) => {
             let drunk_at = match at {
                 Some(at) => at,
-                None => {
-                    let now = time::OffsetDateTime::now_local()?;
-                    PrimitiveDateTime::new(now.date(), now.time())
-                }
+                None => db::now()?,
             };
 
             let flavor = db::find_flavor_by_name(&conn, &flavor)?
@@ -39,7 +36,7 @@ fn main() -> color_eyre::Result<()> {
             } else {
                 println!(
                     "{:>4}  {:<30}  {:>8}  {:<16}",
-                    "ID", "FLAVOR", "PRICE", "DRUNK AT"
+                    "ID", "FLAVOR", "PRICE", "DATE"
                 );
 
                 for entry in entries {
@@ -134,7 +131,7 @@ fn main() -> color_eyre::Result<()> {
                 println!("Deleted flavor {name}");
             }
         },
-        None => println!("No command provided"),
+        None => tui::run(&conn)?,
     }
     Ok(())
 }

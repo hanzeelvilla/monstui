@@ -6,7 +6,10 @@ use color_eyre::{
 };
 use directories::ProjectDirs;
 use rusqlite::{Connection, OptionalExtension, Row, types::Type};
-use time::{PrimitiveDateTime, format_description::BorrowedFormatItem, macros::format_description};
+use time::{
+    OffsetDateTime, PrimitiveDateTime, format_description::BorrowedFormatItem,
+    macros::format_description,
+};
 
 const DATETIME_FORMAT: &[BorrowedFormatItem] =
     format_description!("[year]-[month]-[day] [hour]:[minute]");
@@ -68,9 +71,8 @@ fn flavor_from_row(row: &Row) -> rusqlite::Result<Flavor> {
 
 fn entry_from_row(row: &Row) -> rusqlite::Result<Entry> {
     let text: String = row.get("drunk_at")?;
-    let drunk_at = PrimitiveDateTime::parse(&text, DATETIME_FORMAT).map_err(|e| {
-        rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(e))
-    })?;
+    let drunk_at = PrimitiveDateTime::parse(&text, DATETIME_FORMAT)
+        .map_err(|e| rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(e)))?;
 
     Ok(Entry {
         id: row.get("id")?,
@@ -78,6 +80,12 @@ fn entry_from_row(row: &Row) -> rusqlite::Result<Entry> {
         price: row.get("price")?,
         drunk_at,
     })
+}
+
+/// Current local date and time
+pub fn now() -> Result<PrimitiveDateTime> {
+    let now = OffsetDateTime::now_local()?;
+    Ok(PrimitiveDateTime::new(now.date(), now.time()))
 }
 
 pub fn format_datetime(datetime: PrimitiveDateTime) -> Result<String> {

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Where we are
 
@@ -13,10 +13,14 @@ Last updated: 2026-12-31
   `flavor list` and `flavor delete` work against the database.
 - `edit` and `flavor edit` (including rename with `--name`) work; both require at
   least one field to change.
+- The TUI (`src/tui.rs`) shows the history as a table with keyboard selection.
+- The add and edit popup (`src/tui/form.rs`) works and saves to the database.
+  The flavor is picked from the catalog with the left and right keys.
+- Cans can be deleted from the history with `d`, after a confirmation popup.
 
 ## Next step
 
-v0.1 is complete. Start v0.2: the TUI with history and form.
+Continue v0.2: history filters.
 
 ## Roadmap
 

@@ -74,6 +74,16 @@ Running `monstui` with no command opens the TUI.
 - Warning when nearing 400 mg of caffeine a day (FDA reference for healthy adults)
 - Yearly recap
 
+## Screens and navigation
+
+- The home screen is the history in v0.2 and the dashboard from v0.3 on.
+- Screens are switched with tabs, using the `1`, `2` and `3` keys.
+- The add and edit form is a popup over the current screen, so a can can be
+  logged from anywhere.
+- In the form the flavor is picked from the catalog with the left and right
+  keys, not typed.
+- In the form the date is optional; left empty, it means now.
+
 ## Stack
 
 SQLite for storage.
