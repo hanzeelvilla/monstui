@@ -70,6 +70,8 @@ Running `monstui` with no command opens the TUI.
 - GitHub-style yearly heatmap
 - Stats: favorite flavor, cans per month, typical hour and day, year-end projection
 - History with filters, editing and deletion
+- Monster logo on the dashboard
+- Configurable color theme
 - Collection of tried and pending flavors
 - Warning when nearing 400 mg of caffeine a day (FDA reference for healthy adults)
 - Yearly recap
@@ -85,6 +87,12 @@ Running `monstui` with no command opens the TUI.
 - In the form the date is optional; left empty, it means now.
 - The history can be filtered by flavor and by month, combined. `f` opens a
   popup where both are picked with the left and right keys.
+
+## Theme
+
+- The theme takes its color from a catalog flavor.
+- The user picks that flavor in a popup; it never changes on its own.
+- The choice is saved in a configuration file.
 
 ## Stack
 

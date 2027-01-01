@@ -4,10 +4,10 @@ mod form;
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, KeyCode},
-    layout::{Alignment, Constraint},
+    layout::{Alignment, Constraint, Layout, Rect},
     style::Stylize,
     text::Line,
-    widgets::{Block, Clear, Paragraph, Row, Table, TableState},
+    widgets::{Block, Clear, Paragraph, Row, Table, TableState, Tabs},
 };
 use rusqlite::Connection;
 
@@ -15,8 +15,15 @@ use crate::db;
 use filter::FilterForm;
 use form::{Form, Outcome};
 
+#[derive(Clone, Copy, PartialEq)]
+enum Screen {
+    Dashboard,
+    History,
+}
+
 struct App<'a> {
     conn: &'a Connection,
+    screen: Screen,
     /// Cans matching `filter`
     entries: Vec<db::Entry>,
     filter: db::Filter,
@@ -36,6 +43,7 @@ impl<'a> App<'a> {
             entries: db::list_entries(conn, &db::Filter::default())?,
             filter: db::Filter::default(),
             table: TableState::default().with_selected(0),
+            screen: Screen::Dashboard,
             form: None,
             filter_form: None,
             pending_delete: None,
@@ -52,7 +60,16 @@ impl<'a> App<'a> {
     }
 
     fn render(&mut self, frame: &mut Frame) {
-        self.render_history(frame);
+        let [tabs_area, body] =
+            Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(frame.area());
+
+        let tabs = Tabs::new(["1 Dashboard", "2 History"]).select(self.screen as usize);
+        frame.render_widget(tabs, tabs_area);
+
+        match self.screen {
+            Screen::Dashboard => render_dashboard(frame, body),
+            Screen::History => self.render_history(frame, body),
+        }
 
         if let Some(form) = &self.form {
             form.render(frame);
@@ -70,7 +87,7 @@ impl<'a> App<'a> {
         }
     }
 
-    fn render_history(&mut self, frame: &mut Frame) {
+    fn render_history(&mut self, frame: &mut Frame, area: Rect) {
         let block = Block::bordered()
             .title(self.history_title())
             .title_bottom(" a add   e edit   d delete   f filter   q quit ");
@@ -82,7 +99,7 @@ impl<'a> App<'a> {
                 "No cans match this filter. Press f to change it."
             };
             let message = Paragraph::new(message).block(block);
-            frame.render_widget(message, frame.area());
+            frame.render_widget(message, area);
             return;
         }
 
@@ -114,7 +131,7 @@ impl<'a> App<'a> {
             .highlight_symbol("> ")
             .row_highlight_style(ratatui::style::Style::new().reversed())
             .block(block);
-        frame.render_stateful_widget(table, frame.area(), &mut self.table);
+        frame.render_stateful_widget(table, area, &mut self.table);
     }
 
     /// Names the active filter so missing cans are not a surprise
@@ -174,6 +191,10 @@ impl<'a> App<'a> {
         match key.code {
             KeyCode::Char('q') => self.should_quit = true,
             KeyCode::Char('a') => self.form = Some(Form::add(self.conn)?),
+            KeyCode::Char('1') => self.screen = Screen::Dashboard,
+            KeyCode::Char('2') => self.screen = Screen::History,
+            // The keys below act on the history table, so it must be visible
+            _ if self.screen != Screen::History => {}
             KeyCode::Char('e') => {
                 let selected = self.table.selected().and_then(|i| self.entries.get(i));
                 if let Some(entry) = selected {
@@ -222,6 +243,13 @@ impl<'a> App<'a> {
         self.table.select(index.or(Some(0)));
         Ok(())
     }
+}
+
+fn render_dashboard(frame: &mut Frame, area: Rect) {
+    let block = Block::bordered()
+        .title(" monstui ")
+        .title_bottom(" a add   q quit ");
+    frame.render_widget(block, area);
 }
 
 fn render_delete_confirmation(frame: &mut Frame, entry: &db::Entry) {

@@ -19,10 +19,13 @@ Last updated: 2027-01-01
 - Cans can be deleted from the history with `d`, after a confirmation popup.
 - The history can be filtered by flavor and month with the `f` popup
   (`src/tui/filter.rs`).
+- v0.3 started: the TUI has Dashboard and History tabs (`1` and `2`). The
+  dashboard is the home screen and is still empty.
 
 ## Next step
 
-Start v0.3: dashboard, stats and yearly heatmap.
+Show the four figures on the dashboard: cans this year, total spent, caffeine
+today and Monster-free streak.
 
 ## Roadmap
 
@@ -31,7 +34,7 @@ Goal: have v0.1 ready by January 1, 2027.
 - [x] v0.1: SQLite, flavor catalog, and the `add`, `list`, `edit`, `delete` and
       `flavor` commands
 - [x] v0.2: TUI with history and form
-- [ ] v0.3: dashboard, stats and yearly heatmap
+- [ ] v0.3: dashboard, stats, yearly heatmap, logo and color theme
 - [ ] v0.4: caffeine warning, collection and CSV export
 - [ ] December 2027: Wrapped-style yearly recap
 - [ ] Postponed, no version yet: suggest the closest matches when a flavor is
