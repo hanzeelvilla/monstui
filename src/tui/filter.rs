@@ -2,9 +2,9 @@ use ratatui::{
     Frame,
     crossterm::event::{Event, KeyCode},
     layout::{Constraint, Layout, Rect},
-    style::Stylize,
+    style::{Color, Style, Stylize},
     text::Line,
-    widgets::{Block, Clear},
+    widgets::{Block, BorderType, Clear},
 };
 use rusqlite::Connection;
 
@@ -102,13 +102,15 @@ impl FilterForm {
         }
     }
 
-    pub fn render(&self, frame: &mut Frame) {
+    pub fn render(&self, frame: &mut Frame, accent: Color) {
         let area = frame
             .area()
             .centered(Constraint::Length(50), Constraint::Length(4));
         let block = Block::bordered()
+            .border_type(BorderType::Rounded)
             .title(" Filter history ")
-            .title_bottom(" ←/→ change  Tab next  Enter apply  Esc cancel ");
+            .title_bottom(" ←/→ change  Tab next  Enter apply  Esc cancel ")
+            .border_style(Style::new().fg(accent));
         let inner = block.inner(area);
 
         frame.render_widget(Clear, area);

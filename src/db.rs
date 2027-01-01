@@ -1,4 +1,4 @@
-use std::fs;
+use std::{collections::HashMap, fs};
 
 use color_eyre::{
     Result,
@@ -13,6 +13,8 @@ use time::{
 
 const DATETIME_FORMAT: &[BorrowedFormatItem] =
     format_description!("[year]-[month]-[day] [hour]:[minute]");
+
+const DATE_FORMAT: &[BorrowedFormatItem] = format_description!("[year]-[month]-[day]");
 
 const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS flavors (
@@ -63,6 +65,14 @@ pub struct Summary {
     pub caffeine_today: u32,
     /// Days since the last can; `None` if there is none yet
     pub free_days: Option<u32>,
+}
+
+/// A logged can along with the color of its flavor
+pub struct RecentCan {
+    pub flavor: String,
+    pub color: String,
+    pub price: f64,
+    pub drunk_at: PrimitiveDateTime,
 }
 
 pub fn open() -> Result<Connection> {
@@ -260,6 +270,51 @@ pub fn summary(conn: &Connection, today: Date) -> Result<Summary> {
         },
     )?;
     Ok(summary)
+}
+
+/// The latest `limit` cans, newest first
+pub fn recent_cans(conn: &Connection, limit: u32) -> Result<Vec<RecentCan>> {
+    let mut stmt = conn.prepare(
+        "SELECT f.name AS flavor, f.color, e.price, e.drunk_at
+         FROM entries e
+         JOIN flavors f ON e.flavor_id = f.id
+         ORDER BY e.drunk_at DESC
+         LIMIT ?1",
+    )?;
+    let rows = stmt.query_map([limit], |row| {
+        let text: String = row.get("drunk_at")?;
+        let drunk_at = PrimitiveDateTime::parse(&text, DATETIME_FORMAT)
+            .map_err(|e| rusqlite::Error::FromSqlConversionFailure(3, Type::Text, Box::new(e)))?;
+
+        Ok(RecentCan {
+            flavor: row.get("flavor")?,
+            color: row.get("color")?,
+            price: row.get("price")?,
+            drunk_at,
+        })
+    })?;
+
+    let cans = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(cans)
+}
+
+/// Number of cans for each day of `year` that has any
+pub fn cans_per_day(conn: &Connection, year: i32) -> Result<HashMap<Date, u32>> {
+    let mut stmt = conn.prepare(
+        "SELECT substr(drunk_at, 1, 10), COUNT(*)
+         FROM entries
+         WHERE substr(drunk_at, 1, 4) = ?1
+         GROUP BY 1",
+    )?;
+    let rows = stmt.query_map([year.to_string()], |row| {
+        let text: String = row.get(0)?;
+        let date = Date::parse(&text, DATE_FORMAT)
+            .map_err(|e| rusqlite::Error::FromSqlConversionFailure(0, Type::Text, Box::new(e)))?;
+        Ok((date, row.get(1)?))
+    })?;
+
+    let days = rows.collect::<rusqlite::Result<HashMap<_, _>>>()?;
+    Ok(days)
 }
 
 /// Months with logged cans as `YYYY-MM`, newest first

@@ -82,6 +82,16 @@ Running `monstui` with no command opens the TUI.
 - The Monster-free streak is the number of days since the last can: 0 if there
   is one today, 1 if the last one was yesterday.
 
+## Dashboard layout
+
+- The claw logo, drawn with braille characters, is on the left.
+- The four figures are a 2×2 grid of cards with large digits.
+- Below them, the latest cans, each marked with its flavor color.
+- The heatmap takes the full width at the bottom. A day shows `▒` for one can,
+  `▓` for two and `█` for three or more, in the theme color.
+- In small terminals the logo shrinks or hides, the digits become plain text
+  and the heatmap shows only the latest weeks that fit or hides.
+
 ## Screens and navigation
 
 - The home screen is the history in v0.2 and the dashboard from v0.3 on.
@@ -99,6 +109,12 @@ Running `monstui` with no command opens the TUI.
 - The theme takes its color from a catalog flavor.
 - The user picks that flavor in a popup; it never changes on its own.
 - The choice is saved in a configuration file.
+- `t` opens the popup from any screen; the flavor is picked with the left and
+  right keys.
+- The file stores the flavor name, so changing that flavor's color updates the
+  theme.
+- The default theme is white, also used if the flavor no longer exists or its
+  color is not a color name or a `#RRGGBB` value.
 
 ## Stack
 

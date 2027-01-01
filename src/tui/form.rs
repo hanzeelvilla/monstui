@@ -4,7 +4,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Color, Style, Stylize},
     text::Line,
-    widgets::{Block, Clear, Paragraph},
+    widgets::{Block, BorderType, Clear, Paragraph},
 };
 use rusqlite::Connection;
 use tui_input::{Input, backend::crossterm::EventHandler};
@@ -134,7 +134,7 @@ impl Form {
         saved.map_err(|e| e.to_string())
     }
 
-    pub fn render(&self, frame: &mut Frame) {
+    pub fn render(&self, frame: &mut Frame, accent: Color) {
         let area = frame
             .area()
             .centered(Constraint::Length(50), Constraint::Length(7));
@@ -144,8 +144,10 @@ impl Form {
             " Add can "
         };
         let block = Block::bordered()
+            .border_type(BorderType::Rounded)
             .title(title)
-            .title_bottom(" ←/→ flavor  Tab next  Enter save  Esc cancel ");
+            .title_bottom(" ←/→ flavor  Tab next  Enter save  Esc cancel ")
+            .border_style(Style::new().fg(accent));
         let inner = block.inner(area);
 
         frame.render_widget(Clear, area);

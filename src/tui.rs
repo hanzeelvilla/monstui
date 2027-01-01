@@ -1,20 +1,25 @@
 mod dashboard;
 mod filter;
 mod form;
+mod theme;
 
 use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, KeyCode},
     layout::{Alignment, Constraint, Layout, Rect},
-    style::Stylize,
+    style::{Color, Style, Stylize},
     text::Line,
-    widgets::{Block, Clear, Paragraph, Row, Table, TableState, Tabs},
+    widgets::{Block, BorderType, Clear, Paragraph, Row, Table, TableState, Tabs},
 };
 use rusqlite::Connection;
 
-use crate::db;
+use crate::{
+    config::{self, Config},
+    db,
+};
 use filter::FilterForm;
 use form::{Form, Outcome};
+use theme::ThemeForm;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Screen {
@@ -25,7 +30,10 @@ enum Screen {
 struct App<'a> {
     conn: &'a Connection,
     screen: Screen,
-    summary: db::Summary,
+    dashboard: dashboard::Data,
+    config: Config,
+    /// Theme color
+    accent: Color,
     /// Cans matching `filter`
     entries: Vec<db::Entry>,
     filter: db::Filter,
@@ -33,6 +41,7 @@ struct App<'a> {
     /// Open popup, if any
     form: Option<Form>,
     filter_form: Option<FilterForm>,
+    theme_form: Option<ThemeForm>,
     /// ID of the entry waiting for delete confirmation
     pending_delete: Option<i64>,
     should_quit: bool,
@@ -40,15 +49,20 @@ struct App<'a> {
 
 impl<'a> App<'a> {
     fn new(conn: &'a Connection) -> color_eyre::Result<Self> {
+        let config = config::load()?;
+
         Ok(Self {
+            accent: theme::accent(conn, config.theme.as_deref())?,
+            config,
             conn,
-            summary: db::summary(conn, db::now()?.date())?,
+            dashboard: dashboard::Data::load(conn)?,
             entries: db::list_entries(conn, &db::Filter::default())?,
             filter: db::Filter::default(),
             table: TableState::default().with_selected(0),
             screen: Screen::Dashboard,
             form: None,
             filter_form: None,
+            theme_form: None,
             pending_delete: None,
             should_quit: false,
         })
@@ -66,34 +80,42 @@ impl<'a> App<'a> {
         let [tabs_area, body] =
             Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(frame.area());
 
-        let tabs = Tabs::new(["1 Dashboard", "2 History"]).select(self.screen as usize);
+        let tabs = Tabs::new(["1 Dashboard", "2 History"])
+            .select(self.screen as usize)
+            .highlight_style(Style::new().fg(self.accent).reversed());
         frame.render_widget(tabs, tabs_area);
 
         match self.screen {
-            Screen::Dashboard => dashboard::render(frame, body, &self.summary),
+            Screen::Dashboard => dashboard::render(frame, body, &self.dashboard, self.accent),
             Screen::History => self.render_history(frame, body),
         }
 
         if let Some(form) = &self.form {
-            form.render(frame);
+            form.render(frame, self.accent);
         }
 
         if let Some(filter_form) = &self.filter_form {
-            filter_form.render(frame);
+            filter_form.render(frame, self.accent);
+        }
+
+        if let Some(theme_form) = &self.theme_form {
+            theme_form.render(frame);
         }
 
         if let Some(entry) = self
             .pending_delete
             .and_then(|id| self.entries.iter().find(|e| e.id == id))
         {
-            render_delete_confirmation(frame, entry);
+            render_delete_confirmation(frame, entry, self.accent);
         }
     }
 
     fn render_history(&mut self, frame: &mut Frame, area: Rect) {
         let block = Block::bordered()
+            .border_type(BorderType::Rounded)
             .title(self.history_title())
-            .title_bottom(" a add   e edit   d delete   f filter   q quit ");
+            .title_bottom(" a add   e edit   d delete   f filter   t theme   q quit ")
+            .border_style(Style::new().fg(self.accent));
 
         if self.entries.is_empty() {
             let message = if self.filter == db::Filter::default() {
@@ -132,7 +154,7 @@ impl<'a> App<'a> {
             .header(header)
             .column_spacing(2)
             .highlight_symbol("> ")
-            .row_highlight_style(ratatui::style::Style::new().reversed())
+            .row_highlight_style(Style::new().fg(self.accent).reversed())
             .block(block);
         frame.render_stateful_widget(table, area, &mut self.table);
     }
@@ -177,6 +199,18 @@ impl<'a> App<'a> {
             return Ok(());
         }
 
+        if let Some(theme_form) = &mut self.theme_form {
+            match theme_form.handle_event(&event) {
+                theme::Outcome::Choosing => {}
+                theme::Outcome::Cancelled => self.theme_form = None,
+                theme::Outcome::Chosen(name) => {
+                    self.theme_form = None;
+                    self.set_theme(name)?;
+                }
+            }
+            return Ok(());
+        }
+
         let Some(key) = event.as_key_press_event() else {
             return Ok(());
         };
@@ -196,6 +230,10 @@ impl<'a> App<'a> {
             KeyCode::Char('a') => self.form = Some(Form::add(self.conn)?),
             KeyCode::Char('1') => self.screen = Screen::Dashboard,
             KeyCode::Char('2') => self.screen = Screen::History,
+            KeyCode::Char('t') => {
+                let active = self.config.theme.as_deref();
+                self.theme_form = Some(ThemeForm::new(self.conn, active)?);
+            }
             // The keys below act on the history table, so it must be visible
             _ if self.screen != Screen::History => {}
             KeyCode::Char('e') => {
@@ -218,6 +256,12 @@ impl<'a> App<'a> {
         Ok(())
     }
 
+    fn set_theme(&mut self, name: Option<String>) -> color_eyre::Result<()> {
+        self.accent = theme::accent(self.conn, name.as_deref())?;
+        self.config.theme = name;
+        config::save(&self.config)
+    }
+
     /// Deletes the entry and keeps the selection in the same row
     fn delete(&mut self, id: i64) -> color_eyre::Result<()> {
         let index = self.table.selected().unwrap_or_default();
@@ -228,7 +272,7 @@ impl<'a> App<'a> {
 
         let last = self.entries.len().saturating_sub(1);
         self.table.select(Some(index.min(last)));
-        self.refresh_summary()?;
+        self.refresh_dashboard()?;
         Ok(())
     }
 
@@ -245,22 +289,24 @@ impl<'a> App<'a> {
         self.entries = db::list_entries(self.conn, &self.filter)?;
         let index = self.entries.iter().position(|e| e.id == selected_id);
         self.table.select(index.or(Some(0)));
-        self.refresh_summary()
+        self.refresh_dashboard()
     }
 
-    fn refresh_summary(&mut self) -> color_eyre::Result<()> {
-        self.summary = db::summary(self.conn, db::now()?.date())?;
+    fn refresh_dashboard(&mut self) -> color_eyre::Result<()> {
+        self.dashboard = dashboard::Data::load(self.conn)?;
         Ok(())
     }
 }
 
-fn render_delete_confirmation(frame: &mut Frame, entry: &db::Entry) {
+fn render_delete_confirmation(frame: &mut Frame, entry: &db::Entry, accent: Color) {
     let area = frame
         .area()
         .centered(Constraint::Length(50), Constraint::Length(3));
     let block = Block::bordered()
+        .border_type(BorderType::Rounded)
         .title(" Delete can ")
-        .title_bottom(" y delete  n/Esc cancel ");
+        .title_bottom(" y delete  n/Esc cancel ")
+        .border_style(Style::new().fg(accent));
     let message = Paragraph::new(format!(" Delete #{} ({})?", entry.id, entry.flavor)).block(block);
 
     frame.render_widget(Clear, area);

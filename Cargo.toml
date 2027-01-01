@@ -9,5 +9,7 @@ color-eyre = "0.6.5"
 directories = "6.0.0"
 ratatui = "0.30.2"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
 time = { version = "0.3.55", features = ["macros", "parsing", "formatting", "local-offset"] }
+toml = "1.2.3"
 tui-input = "0.15.6"

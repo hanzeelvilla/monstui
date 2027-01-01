@@ -23,10 +23,14 @@ Last updated: 2027-01-01
   dashboard is the home screen.
 - The dashboard (`src/tui/dashboard.rs`) shows cans this year, total spent,
   caffeine today and the Monster-free streak.
+- The dashboard has the logo, large digits, the latest cans and the yearly
+  heatmap (modules in `src/tui/dashboard/`).
+- The `t` popup (`src/tui/theme.rs`) sets the color theme, saved to
+  `config.toml` by `src/config.rs`.
 
 ## Next step
 
-Add the Monster logo and the color theme popup.
+Add the stats screen (tab `3`).
 
 ## Roadmap
 
